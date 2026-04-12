@@ -8,6 +8,7 @@ import {
   Rocket,
   Activity,
   GitPullRequest,
+  RotateCcw,
   Settings,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -18,6 +19,7 @@ const navItems = [
   { href: '/launch', label: 'Op Launcher', icon: Rocket },
   { href: '/ops', label: 'Mission Control', icon: Activity },
   { href: '/prs', label: 'Landing Zone', icon: GitPullRequest },
+  { href: '/checkpoints', label: 'Recovery Bay', icon: RotateCcw },
   { href: '/settings', label: 'Settings', icon: Settings },
 ]
 

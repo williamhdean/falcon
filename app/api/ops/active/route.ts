@@ -66,6 +66,12 @@ async function refreshExecution(id: string, serverUrl: string, apiKey: string) {
   const prResults = buildResult?.pr_results as Array<{ pr_url?: string }> | undefined
   if (prResults?.[0]?.pr_url) update.prUrl = prResults[0].pr_url
 
+  const branch =
+    ((agentData?.result as Record<string, unknown>)?.dag_state as Record<string, unknown>)?.git_integration_branch as string
+    ?? (agentData?.dag_state as Record<string, unknown>)?.git_integration_branch as string
+    ?? agentData?.git_integration_branch as string
+  if (branch) update.integrationBranch = branch
+
   await db.update(executions).set(update).where(eq(executions.id, id))
 }
 

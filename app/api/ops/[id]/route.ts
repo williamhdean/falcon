@@ -95,6 +95,16 @@ export async function GET(
     const prResults = buildResult?.pr_results as Array<{ pr_url?: string }> | undefined
     if (prResults?.[0]?.pr_url) updateData.prUrl = prResults[0].pr_url
 
+    // Extract integration branch from dagState for checkpoint resume
+    if (agentData) {
+      const dag = agentData
+      const branch =
+        ((dag?.result as Record<string, unknown>)?.dag_state as Record<string, unknown>)?.git_integration_branch as string
+        ?? (dag?.dag_state as Record<string, unknown>)?.git_integration_branch as string
+        ?? dag?.git_integration_branch as string
+      if (branch) updateData.integrationBranch = branch
+    }
+
     await db.update(executions).set(updateData).where(eq(executions.id, id))
   }
 
