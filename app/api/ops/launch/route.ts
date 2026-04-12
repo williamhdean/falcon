@@ -10,8 +10,20 @@ export async function POST(request: NextRequest) {
 
   const user = await currentUser()
   const body = await request.json()
-  const { repo, goal, context, issueNumber, issueTitle, useAuth, payload,
-          enableReplanning, enableGithubPr, enableIntegrationTests, modelPlanning } = body
+  const { repo, goal, context, issueNumber, issueTitle, issueTitles: issuesTitlesRaw,
+          useAuth, payload, enableReplanning, enableGithubPr, enableIntegrationTests, modelPlanning } = body
+
+  // Parse all issue numbers from CSV or array
+  const parsedIssueNumbers: number[] = issueNumber
+    ? String(issueNumber).split(',').map(n => parseInt(n.trim())).filter(n => !isNaN(n))
+    : []
+
+  // Parse all issue titles — launcher may send a JSON array for multi-issue composes
+  const parsedIssueTitles: string[] = (() => {
+    if (issuesTitlesRaw && Array.isArray(issuesTitlesRaw)) return issuesTitlesRaw as string[]
+    if (issueTitle) return [issueTitle]
+    return []
+  })()
 
   if (!goal || !repo) {
     return NextResponse.json({ error: 'repo and goal are required' }, { status: 400 })
@@ -75,8 +87,10 @@ export async function POST(request: NextRequest) {
     repo,
     goal,
     additionalContext: context ?? null,
-    issueNumber: issueNumber ? (Number(String(issueNumber).split(',')[0]) || null) : null,
-    issueTitle: issueTitle ?? null,
+    issueNumber: parsedIssueNumbers[0] ?? null,
+    issueTitle: parsedIssueTitles[0] ?? null,
+    issueNumbers: parsedIssueNumbers.length > 0 ? JSON.stringify(parsedIssueNumbers) : null,
+    issueTitles: parsedIssueTitles.length > 0 ? JSON.stringify(parsedIssueTitles) : null,
     runtime: input.config?.runtime ?? 'claude_code',
     modelPlanning: modelPlanning ?? input.config?.models?.planner ?? 'opus',
     modelDefault: input.config?.models?.default ?? 'sonnet',

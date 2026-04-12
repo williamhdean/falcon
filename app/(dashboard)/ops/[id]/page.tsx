@@ -196,16 +196,33 @@ export default function OpDetailPage() {
                   <p className="text-xs font-mono font-semibold text-gold mb-1">{op.repo}</p>
                   <p className="text-lg font-semibold text-foreground leading-snug">{op.goal}</p>
                   <div className="flex items-center gap-3 mt-1.5 flex-wrap">
-                    <span className="flex items-center gap-1 text-xs text-muted-foreground font-mono">
-                      <GitPullRequest className="h-3 w-3" /> {op.repo}
-                    </span>
-                    {op.issueNumber && (
-                      <span className="text-xs text-muted-foreground">#{op.issueNumber}</span>
-                    )}
-                    {op.issueTitle && (
-                      <span className="text-xs text-muted-foreground truncate max-w-xs">{op.issueTitle}</span>
-                    )}
                     <span className="text-xs text-muted-foreground">{op.launchedByName}</span>
+                    {/* Show all linked issues — prefer issueNumbers array, fall back to single issueNumber */}
+                    {(() => {
+                      const nums: number[] = op.issueNumbers
+                        ? (() => { try { return JSON.parse(op.issueNumbers) } catch { return [] } })()
+                        : op.issueNumber ? [op.issueNumber] : []
+                      const titles: string[] = op.issueTitles
+                        ? (() => { try { return JSON.parse(op.issueTitles) } catch { return [] } })()
+                        : op.issueTitle ? [op.issueTitle] : []
+                      return nums.map((n: number, i: number) => (
+                        <a
+                          key={n}
+                          href={`https://github.com/${op.repo}/issues/${n}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-gold transition-colors"
+                        >
+                          <span className="font-mono">#{n}</span>
+                          {titles[i] && <span className="truncate max-w-[160px]">{titles[i]}</span>}
+                        </a>
+                      ))
+                    })()}
+                    {op.issuesClosed === 1 && (
+                      <span className="flex items-center gap-1 text-xs text-green-400">
+                        <CheckCircle2 className="h-3 w-3" /> Issues closed
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>

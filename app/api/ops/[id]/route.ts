@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { executions } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
+import { commentOnIssue, closeIssue } from '@/lib/github'
 
 // ─── Stage derivation (mirrors detail page logic) ────────────────────────────
 
@@ -110,6 +111,36 @@ export async function GET(
 
   const [execution] = await db.select().from(executions).where(eq(executions.id, id))
   if (!execution) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+
+  // ── Completion hook: comment + close linked issues (fires once) ──────────
+  if (
+    execution.status === 'COMPLETED' &&
+    execution.prUrl &&
+    execution.notified === 0 &&
+    execution.issueNumbers
+  ) {
+    try {
+      const issueNums: number[] = JSON.parse(execution.issueNumbers)
+      const repoSlug = execution.repo.includes('/') ? execution.repo.split('/')[1] : execution.repo
+
+      await Promise.allSettled(issueNums.map(async (num) => {
+        await commentOnIssue(repoSlug, num,
+          `✅ **Resolved by Falcon** — [PR created](${execution.prUrl})\n\n` +
+          `This issue was addressed by an automated SWE-AF build. ` +
+          `Please review the pull request before merging.`
+        )
+        await closeIssue(repoSlug, num)
+      }))
+
+      await db.update(executions)
+        .set({ notified: 1, issuesClosed: 1 })
+        .where(eq(executions.id, id))
+    } catch (err) {
+      console.error('[completion hook] Failed to close issues:', err)
+      // Don't block the response — mark notified to avoid retrying indefinitely
+      await db.update(executions).set({ notified: 1 }).where(eq(executions.id, id))
+    }
+  }
 
   return NextResponse.json({
     ...execution,

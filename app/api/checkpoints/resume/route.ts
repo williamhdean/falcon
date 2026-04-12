@@ -29,6 +29,8 @@ export async function POST(request: NextRequest) {
   let initialCommitSha = manualSha ?? ''
   let originalModelDefault = 'sonnet'
   let originalModelCoder = 'sonnet'
+  let resumeIssueNumbers: string | null = null
+  let resumeIssueTitles: string | null = null
 
   if (executionId) {
     const [original] = await db.select().from(executions).where(eq(executions.id, executionId))
@@ -38,6 +40,9 @@ export async function POST(request: NextRequest) {
     goal = original.goal
     originalModelDefault = original.modelDefault
     originalModelCoder = original.modelCoder
+    // carry issue associations forward
+    resumeIssueNumbers = original.issueNumbers ?? null
+    resumeIssueTitles = original.issueTitles ?? null
 
     if (original.dagState) {
       const dag = JSON.parse(original.dagState) as Record<string, unknown>
@@ -125,6 +130,8 @@ export async function POST(request: NextRequest) {
     runtime: 'claude_code',
     modelDefault: originalModelDefault,
     modelCoder: originalModelCoder,
+    issueNumbers: resumeIssueNumbers,
+    issueTitles: resumeIssueTitles,
     status: 'RUNNING',
     launchedBy: userId,
     launchedByName: user?.firstName ?? user?.emailAddresses?.[0]?.emailAddress ?? 'unknown',

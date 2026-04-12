@@ -114,12 +114,12 @@ export function ComposeTaskModal({ repo, issues, onClose }: Props) {
   function sendToLauncher() {
     if (!parsed) return
     const repoShort = repo.replace('no-limitz/', '')
-    const issueNums = issues.map((i) => i.number).join(',')
     const params = new URLSearchParams({
       repo: `no-limitz/${repoShort}`,
       title: parsed.goal,
       body: parsed.context,
-      issue: issues.length === 1 ? String(issues[0].number) : issueNums,
+      issue: issues.map((i) => i.number).join(','),
+      issueTitles: JSON.stringify(issues.map((i) => i.title)),
     })
     router.push(`/launch?${params.toString()}`)
     onClose()

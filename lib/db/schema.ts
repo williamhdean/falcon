@@ -29,6 +29,11 @@ export const executions = sqliteTable('executions', {
   integrationBranch: text('integration_branch'),
   buildSummary: text('build_summary'),
 
+  // Multi-issue tracking (JSON arrays e.g. [13,12,10] and ["Fix auth","Add dashboard"])
+  issueNumbers: text('issue_numbers'),    // JSON number[]
+  issueTitles: text('issue_titles'),      // JSON string[]
+  issuesClosed: integer('issues_closed').notNull().default(0), // 0 | 1
+
   // Who launched it (Clerk user ID)
   launchedBy: text('launched_by').notNull(),
   launchedByName: text('launched_by_name'),

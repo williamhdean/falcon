@@ -161,6 +161,29 @@ export async function upsertRepoFile(repo: string, path: string, content: string
   })
 }
 
+export async function commentOnIssue(repo: string, issueNumber: number, body: string) {
+  const octokit = getOctokit()
+  const { data } = await octokit.rest.issues.createComment({
+    owner: ORG,
+    repo,
+    issue_number: issueNumber,
+    body,
+  })
+  return data
+}
+
+export async function closeIssue(repo: string, issueNumber: number) {
+  const octokit = getOctokit()
+  const { data } = await octokit.rest.issues.update({
+    owner: ORG,
+    repo,
+    issue_number: issueNumber,
+    state: 'closed',
+    state_reason: 'completed',
+  })
+  return data
+}
+
 export async function approvePR(repo: string, pullNumber: number) {
   const octokit = getOctokit()
   const { data } = await octokit.rest.pulls.createReview({

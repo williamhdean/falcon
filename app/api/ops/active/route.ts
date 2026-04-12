@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { executions } from '@/lib/db/schema'
 import { desc, notInArray, eq } from 'drizzle-orm'
+import { commentOnIssue, closeIssue } from '@/lib/github'
 
 const TERMINAL = ['COMPLETED', 'FAILED', 'CANCELLED']
 
@@ -89,15 +90,39 @@ export async function GET() {
   if (active.length > 0) {
     const serverUrl = process.env.AGENTFIELD_SERVER_URL ?? ''
     const apiKey = process.env.AGENTFIELD_API_KEY ?? ''
-    // Refresh all active ops in parallel, then re-read
     await Promise.all(active.map(op => refreshExecution(op.id, serverUrl, apiKey)))
 
+    // After refresh, run completion hooks for any ops that just flipped to COMPLETED
     const refreshed = await db
       .select()
       .from(executions)
       .where(notInArray(executions.status, TERMINAL))
       .orderBy(desc(executions.launchedAt))
       .limit(20)
+
+    // Fire issue closure for newly-completed ops that slipped through
+    const justCompleted = await db
+      .select()
+      .from(executions)
+      .where(eq(executions.status, 'COMPLETED'))
+
+    await Promise.allSettled(
+      justCompleted
+        .filter(ex => ex.notified === 0 && ex.prUrl && ex.issueNumbers)
+        .map(async (ex) => {
+          const issueNums: number[] = JSON.parse(ex.issueNumbers!)
+          const repoSlug = ex.repo.includes('/') ? ex.repo.split('/')[1] : ex.repo
+          await Promise.allSettled(issueNums.map(async (num) => {
+            await commentOnIssue(repoSlug, num,
+              `✅ **Resolved by Falcon** — [PR created](${ex.prUrl})\n\n` +
+              `This issue was addressed by an automated SWE-AF build. ` +
+              `Please review the pull request before merging.`
+            )
+            await closeIssue(repoSlug, num)
+          }))
+          await db.update(executions).set({ notified: 1, issuesClosed: 1 }).where(eq(executions.id, ex.id))
+        })
+    )
 
     return NextResponse.json(refreshed)
   }

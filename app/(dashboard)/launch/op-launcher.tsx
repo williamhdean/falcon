@@ -91,6 +91,13 @@ export function OpLauncher() {
   const searchParams = useSearchParams()
   const router = useRouter()
 
+  // issueTitles from multi-issue compose — JSON array passed as URL param
+  const [issueTitlesFromUrl] = useState<string[]>(() => {
+    const raw = searchParams.get('issueTitles')
+    if (!raw) return []
+    try { return JSON.parse(raw) } catch { return [] }
+  })
+
   const [form, setForm] = useState<FormState>({
     ...DEFAULT_FORM,
     repo: searchParams.get('repo') ?? '',
@@ -240,6 +247,7 @@ ${authHeader}  -d '${JSON.stringify(payload, null, 2).replace(/'/g, "'\\''")}'`
           enableReplanning: form.enableReplanning,
           enableGithubPr: form.enableGithubPr,
           enableIntegrationTests: form.enableIntegrationTests,
+          issueTitles: issueTitlesFromUrl.length > 0 ? issueTitlesFromUrl : undefined,
         }),
       })
       const data = await res.json()
