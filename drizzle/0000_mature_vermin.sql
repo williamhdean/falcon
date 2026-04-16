@@ -1,0 +1,21 @@
+CREATE TABLE `executions` (
+	`id` text PRIMARY KEY NOT NULL,
+	`repo` text NOT NULL,
+	`goal` text NOT NULL,
+	`additional_context` text,
+	`issue_number` integer,
+	`issue_title` text,
+	`runtime` text DEFAULT 'claude_code' NOT NULL,
+	`model_default` text DEFAULT 'sonnet' NOT NULL,
+	`model_coder` text DEFAULT 'opus' NOT NULL,
+	`status` text DEFAULT 'PENDING' NOT NULL,
+	`dag_state` text,
+	`pr_url` text,
+	`integration_branch` text,
+	`build_summary` text,
+	`launched_by` text NOT NULL,
+	`launched_by_name` text,
+	`notified` integer DEFAULT 0 NOT NULL,
+	`launched_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
+	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL
+);
