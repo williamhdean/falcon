@@ -3,9 +3,8 @@
 import React from 'react'
 import { useParams } from 'next/navigation'
 import useSWR from 'swr'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import {
   GitPullRequest, CheckCircle2, XCircle, Clock,
   Radio, ChevronDown, ChevronUp,
@@ -94,13 +93,6 @@ const LEVEL_COLORS: Record<string, string> = {
   error:   'text-red-400',
 }
 
-const STATUS_CFG: Record<string, { label: string; color: string }> = {
-  PENDING:   { label: 'Pending',   color: 'text-muted-foreground' },
-  RUNNING:   { label: 'Running',   color: 'status-running' },
-  COMPLETED: { label: 'Completed', color: 'status-completed' },
-  FAILED:    { label: 'Failed',    color: 'status-failed' },
-}
-
 const PIPELINE_STAGES = ['PENDING', 'PLANNING', 'EXECUTING', 'VERIFYING', 'COMPLETED']
 
 const fetcher = (url: string) => fetch(url).then(r => r.json())
@@ -109,15 +101,22 @@ const fetcher = (url: string) => fetch(url).then(r => r.json())
 
 export default function OpDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const [isTerminal, setIsTerminal] = useState(false)
   const router = useRouter()
 
-  // Core execution record (our DB)
+  // Core execution record (our DB) - fetch initially without refresh interval
   const { data: op, mutate: mutateOp } = useSWR(
     id ? `/api/ops/${id}` : null,
     fetcher,
-    { refreshInterval: isTerminal ? 0 : 10000 }
+    {
+      refreshInterval: (data) =>
+        ['COMPLETED', 'FAILED', 'CANCELLED'].includes(data?.status) ? 0 : 10000
+    }
   )
+
+  // Determine if operation is in terminal state (computed, not setState in effect)
+  const isTerminal = useMemo(() =>
+    ['COMPLETED', 'FAILED', 'CANCELLED'].includes(op?.status)
+  , [op?.status])
 
   // Notes from AgentField — dedicated notes endpoint is more complete than details
   const { data: notesData } = useSWR(
@@ -125,13 +124,6 @@ export default function OpDetailPage() {
     fetcher,
     { refreshInterval: isTerminal ? 0 : 4000 }
   )
-
-  // Mark terminal when completed/failed
-  useEffect(() => {
-    if (['COMPLETED', 'FAILED', 'CANCELLED'].includes(op?.status)) {
-      setIsTerminal(true)
-    }
-  }, [op?.status])
 
   const status = op?.status ?? 'PENDING'
   const notes: Note[] = notesData?.notes ?? []
@@ -819,17 +811,12 @@ function LogStream({ id, isTerminal }: { id: string; isTerminal: boolean }) {
 
     es.onerror = () => setConnected(false)
 
-    return () => { es.close(); esRef.current = null }
-  }, [id, isTerminal])
-
-  // Close stream as soon as execution reaches a terminal state
-  useEffect(() => {
-    if (isTerminal && esRef.current) {
-      esRef.current.close()
+    return () => {
+      es.close()
       esRef.current = null
       setConnected(false)
     }
-  }, [isTerminal])
+  }, [id, isTerminal])
 
   useEffect(() => {
     const el = scrollRef.current

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Check, Loader2 } from 'lucide-react'
 
-export function PRActions({ repo, pullNumber, prUrl }: {
+export function PRActions({ repo, pullNumber }: {
   repo: string
   pullNumber: number
   prUrl: string

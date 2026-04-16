@@ -2,8 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { X, Send, Rocket, Sparkles, AlertTriangle, RefreshCw } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
+import { X, Send, Rocket, Sparkles, RefreshCw } from 'lucide-react'
 
 export interface SelectedIssue {
   number: number
@@ -94,7 +93,7 @@ export function ComposeTaskModal({ repo, issues, onClose }: Props) {
       setHistory((h) => [...h, assistantMsg])
       setStreamingText('')
       setParsed(parseCompose(full))
-    } catch (err) {
+    } catch {
       setHistory((h) => [
         ...h,
         { role: 'assistant', content: '⚠ Failed to reach Claude. Check your API key.' },

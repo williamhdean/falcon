@@ -1,11 +1,11 @@
 import { Topbar } from '@/components/nav/topbar'
-import { listOrgPRs, PRWithRepo, approvePR } from '@/lib/github'
+import { listOrgPRs, PRWithRepo } from '@/lib/github'
 import { db } from '@/lib/db'
 import { executions } from '@/lib/db/schema'
 import { isNotNull } from 'drizzle-orm'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
-import { GitPullRequest, ExternalLink, Rocket, CheckCircle2, XCircle } from 'lucide-react'
+import { GitPullRequest, ExternalLink, Rocket, CheckCircle2 } from 'lucide-react'
 import Link from 'next/link'
 import { PRActions } from './pr-actions'
 
