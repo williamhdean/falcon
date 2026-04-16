@@ -28,7 +28,11 @@ export function IssueList({ repo, issues }: Props) {
   function toggleSelect(num: number) {
     setSelected((s) => {
       const next = new Set(s)
-      next.has(num) ? next.delete(num) : next.add(num)
+      if (next.has(num)) {
+        next.delete(num)
+      } else {
+        next.add(num)
+      }
       return next
     })
   }

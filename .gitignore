@@ -42,3 +42,7 @@ next-env.d.ts
 local.db
 drizzle/meta
 .claude/
+
+# agentfield workflow artifacts
+.artifacts/
+.worktrees/

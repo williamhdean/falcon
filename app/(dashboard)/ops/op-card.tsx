@@ -14,6 +14,7 @@ const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
   VERIFYING: { label: 'Verifying', className: 'status-running' },
   COMPLETED: { label: 'Completed', className: 'status-completed' },
   FAILED:    { label: 'Failed',    className: 'status-failed' },
+  CANCELLED: { label: 'Cancelled', className: 'status-pending' },
 }
 
 const PIPELINE = ['PENDING', 'PLANNING', 'EXECUTING', 'VERIFYING', 'COMPLETED'] as const
@@ -67,16 +68,18 @@ function formatTime(ms: number): string {
   return `${Math.floor(diff / 86400000)}d ago`
 }
 
-export function OpCard({ op, compact }: { op: typeof executions.$inferSelect; compact?: boolean }) {
+export function OpCard({ op, compact, completed }: { op: typeof executions.$inferSelect; compact?: boolean; completed?: boolean }) {
   const router = useRouter()
   const cfg = STATUS_CONFIG[op.status] ?? { label: op.status, className: 'text-muted-foreground' }
   const href = `/ops/${op.id}`
 
   if (compact) {
+    const cfg = STATUS_CONFIG[op.status] ?? { label: op.status, className: 'text-muted-foreground' }
+
     return (
       <Card
         onClick={() => router.push(href)}
-        className="hover:bg-card/70 transition-colors cursor-pointer group select-none"
+        className={`hover:bg-card/70 transition-colors cursor-pointer group select-none${completed ? ' opacity-80' : ''}`}
       >
         <CardContent className="py-4 px-4 flex flex-col gap-3 h-full">
           {/* Repo + pipeline */}
@@ -89,6 +92,12 @@ export function OpCard({ op, compact }: { op: typeof executions.$inferSelect; co
           <p className="text-base font-semibold text-foreground leading-snug line-clamp-3 flex-1">
             {op.goal}
           </p>
+
+          {completed && (
+            <Badge variant="outline" className={`text-[0.65rem] border-border ${cfg.className}`}>
+              {cfg.label}
+            </Badge>
+          )}
 
           {/* Meta */}
           <div className="space-y-1 text-xs text-muted-foreground">
