@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { OpCard } from './op-card'
 import type { executions } from '@/lib/db/schema'
@@ -9,10 +9,14 @@ const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000
 
 export function CompletedSection({ ops }: { ops: (typeof executions.$inferSelect)[] }) {
   const [open, setOpen] = useState(false)
+  const [now] = useState(() => Date.now())
 
-  const now = Date.now()
-  const recent = ops.filter(op => (now - op.updatedAt) < THREE_DAYS_MS)
-  const older = ops.filter(op => (now - op.updatedAt) >= THREE_DAYS_MS)
+  const { recent, older } = useMemo(() => {
+    return {
+      recent: ops.filter(op => (now - op.updatedAt) < THREE_DAYS_MS),
+      older: ops.filter(op => (now - op.updatedAt) >= THREE_DAYS_MS)
+    }
+  }, [ops, now])
 
   return (
     <>

@@ -68,7 +68,6 @@ async function checkAnthropic(): Promise<HealthResult> {
   }
 
   if (!apiOk) {
-    const isBilling = apiError?.toLowerCase().includes('credit') || apiError?.toLowerCase().includes('billing')
     return {
       status: 'error',
       balance,

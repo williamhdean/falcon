@@ -76,11 +76,10 @@ export async function POST(
   const { userId } = await auth()
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const user = await currentUser()
+  await currentUser()
   const { repo } = await params
   const fullRepo = `no-limitz/${repo}`
-  const body = await req.json().catch(() => ({}))
-  const commitToRepo: boolean = body.commitToRepo ?? true
+  await req.json().catch(() => ({}))
 
   // Fetch repo context from GitHub
   let context
