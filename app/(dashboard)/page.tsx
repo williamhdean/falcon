@@ -3,6 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { GitFork, Activity, GitPullRequest, Rocket } from 'lucide-react'
 import Link from 'next/link'
 import { HQHealth } from './hq-health'
+import { CoolifyStatus } from './coolify-status'
+import { DbHealth } from './db-health'
+import { AgentFieldHealth } from './agentfield-health'
 
 export default function MissionHQ() {
   return (
@@ -39,8 +42,11 @@ export default function MissionHQ() {
         </div>
 
         {/* API health */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           <HQHealth />
+          <AgentFieldHealth />
+          <CoolifyStatus />
+          <DbHealth />
         </div>
 
         {/* Recent executions placeholder */}

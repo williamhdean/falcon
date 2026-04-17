@@ -1,7 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  serverExternalPackages: ["@libsql/client", "drizzle-orm"],
+  turbopack: {
+    root: __dirname,
+    resolveAlias: {
+      "@libsql/client": "@libsql/client",
+    },
+  },
 };
 
 export default nextConfig;

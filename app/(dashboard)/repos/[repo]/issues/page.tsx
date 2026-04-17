@@ -1,6 +1,8 @@
+import { after } from 'next/server'
 import { Topbar } from '@/components/nav/topbar'
-import { listRepoIssues } from '@/lib/github'
+import { getCachedIssues, syncIssues } from '@/lib/github-cache'
 import { IssueList } from './issue-list'
+import { SyncButton } from '@/components/sync-button'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,7 +12,19 @@ interface Props {
 
 export default async function IssuesPage({ params }: Props) {
   const { repo } = await params
-  const issues = await listRepoIssues(repo, 'open')
+  const cached = await getCachedIssues(repo)
+
+  let issues: Awaited<ReturnType<typeof syncIssues>>
+  let syncedAt: number
+
+  if (cached) {
+    issues = cached.data
+    syncedAt = cached.syncedAt
+    after(async () => { await syncIssues(repo) })
+  } else {
+    issues = await syncIssues(repo)
+    syncedAt = Date.now()
+  }
 
   return (
     <>
@@ -19,6 +33,9 @@ export default async function IssuesPage({ params }: Props) {
         description={`${issues.length} open issues · click to select, then compose a combined task`}
       />
       <div className="p-6">
+        <div className="flex justify-end mb-3">
+          <SyncButton syncUrl={`/api/github/repos/${repo}/issues/sync`} syncedAt={syncedAt} />
+        </div>
         <IssueList repo={repo} issues={issues} />
       </div>
     </>

@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
-import { CircleDot, Rocket, ExternalLink, Sparkles } from 'lucide-react'
+import { CircleDot, Rocket, ExternalLink, Sparkles, Search } from 'lucide-react'
 import Link from 'next/link'
 import { ComposeTaskModal, SelectedIssue } from '@/components/compose-task-modal'
 
@@ -22,8 +22,19 @@ interface Props {
 }
 
 export function IssueList({ repo, issues }: Props) {
+  const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [composing, setComposing] = useState(false)
+
+  const filtered = useMemo(() => {
+    const q = query.toLowerCase().trim()
+    if (!q) return issues
+    return issues.filter(i =>
+      i.title.toLowerCase().includes(q) ||
+      i.body?.toLowerCase().includes(q) ||
+      i.labels.some(l => (typeof l === 'string' ? l : l.name ?? '').toLowerCase().includes(q))
+    )
+  }, [issues, query])
 
   function toggleSelect(num: number) {
     setSelected((s) => {
@@ -48,6 +59,18 @@ export function IssueList({ repo, issues }: Props) {
 
   return (
     <>
+      {/* Search bar */}
+      <div className="relative max-w-sm mb-4">
+        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+        <input
+          type="text"
+          placeholder="Search issues…"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          className="w-full h-8 pl-8 pr-3 rounded-md border border-border bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-gold/40"
+        />
+      </div>
+
       {/* Selection action bar */}
       {selected.size > 0 && (
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 mb-4 px-4 py-2.5 rounded-lg bg-gold/10 border border-gold/30 text-sm">
@@ -73,10 +96,12 @@ export function IssueList({ repo, issues }: Props) {
       )}
 
       <div className="space-y-3">
-        {issues.length === 0 && (
-          <p className="text-sm text-muted-foreground">No open issues.</p>
+        {filtered.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            {query ? `No issues match "${query}"` : 'No open issues.'}
+          </p>
         )}
-        {issues.map((issue) => {
+        {filtered.map((issue) => {
           const isSelected = selected.has(issue.number)
           return (
             <Card

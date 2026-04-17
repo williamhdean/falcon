@@ -24,7 +24,8 @@ interface Note { tags: string[] }
 
 function deriveStage(notes: Note[], coarseStatus: string): string {
   if (coarseStatus === 'COMPLETED') return 'COMPLETED'
-  if (coarseStatus === 'FAILED' || coarseStatus === 'CANCELLED') return 'FAILED'
+  if (coarseStatus === 'CANCELLED') return 'CANCELLED'
+  if (coarseStatus === 'FAILED') return 'FAILED'
   if (notes.length === 0) return coarseStatus
   let maxIdx = 0
   for (const note of notes) {
@@ -57,6 +58,7 @@ async function refreshExecution(id: string, serverUrl: string, apiKey: string) {
   let coarse: string
   if (['completed', 'success', 'succeeded'].includes(rawStatus.toLowerCase())) coarse = 'COMPLETED'
   else if (['failed', 'error', 'agent_error'].includes(rawStatus.toLowerCase())) coarse = 'FAILED'
+  else if (['cancelled', 'canceled'].includes(rawStatus.toLowerCase())) coarse = 'CANCELLED'
   else coarse = 'RUNNING'
 
   const notes: Note[] = notesData?.notes ?? []

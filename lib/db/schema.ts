@@ -49,6 +49,22 @@ export const executions = sqliteTable('executions', {
 export type Execution = typeof executions.$inferSelect
 export type NewExecution = typeof executions.$inferInsert
 
+// Generic GitHub data cache — keyed by arbitrary string (e.g. 'prs:no-limitz', 'issues:no-limitz/repo')
+export const githubCache = sqliteTable('github_cache', {
+  key: text('key').primaryKey(),
+  data: text('data').notNull(),
+  syncedAt: integer('synced_at').notNull().default(sql`(unixepoch() * 1000)`),
+})
+
+// Cached GitHub repo list — single row per org, full data blob including PR + branch counts
+export const repoCache = sqliteTable('repo_cache', {
+  org: text('org').primaryKey(),
+  data: text('data').notNull(),  // JSON: CachedRepo[]
+  syncedAt: integer('synced_at').notNull().default(sql`(unixepoch() * 1000)`),
+})
+
+export type RepoCacheRow = typeof repoCache.$inferSelect
+
 export const repoAnalyses = sqliteTable('repo_analyses', {
   repo: text('repo').primaryKey(),           // e.g. "no-limitz/my-repo"
   content: text('content').notNull(),        // full CLAUDE.md markdown

@@ -156,7 +156,7 @@ export default function OpDetailPage() {
         <span className="text-muted-foreground">/</span>
         <h1 className="text-sm font-semibold text-foreground truncate flex-1">{op?.goal ?? id}</h1>
         <a
-          href={`https://agentfield.nolimitz.io/ui/runs/${id.replace(/^exec_/, 'run_')}`}
+          href="https://agentfield.nolimitz.io/ui/dashboard"
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground shrink-0"

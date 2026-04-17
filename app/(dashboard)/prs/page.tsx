@@ -1,5 +1,7 @@
+import { after } from 'next/server'
 import { Topbar } from '@/components/nav/topbar'
-import { listOrgPRs, PRWithRepo } from '@/lib/github'
+import { type PRWithRepo } from '@/lib/github'
+import { getCachedPRs, syncPRs } from '@/lib/github-cache'
 import { db } from '@/lib/db'
 import { executions } from '@/lib/db/schema'
 import { isNotNull } from 'drizzle-orm'
@@ -8,6 +10,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { GitPullRequest, ExternalLink, Rocket, CheckCircle2 } from 'lucide-react'
 import Link from 'next/link'
 import { PRActions } from './pr-actions'
+import { SyncButton } from '@/components/sync-button'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,8 +27,8 @@ type ExecutionRow = {
 }
 
 export default async function PRsPage() {
-  const [allPRs, opsWithPR] = await Promise.all([
-    listOrgPRs('open'),
+  const [cached, opsWithPR] = await Promise.all([
+    getCachedPRs(),
     db.select({
       id: executions.id,
       repo: executions.repo,
@@ -38,6 +41,18 @@ export default async function PRsPage() {
       launchedByName: executions.launchedByName,
     }).from(executions).where(isNotNull(executions.prUrl)) as Promise<ExecutionRow[]>,
   ])
+
+  let allPRs: PRWithRepo[]
+  let syncedAt: number
+
+  if (cached) {
+    allPRs = cached.data
+    syncedAt = cached.syncedAt
+    after(async () => { await syncPRs() })
+  } else {
+    allPRs = await syncPRs()
+    syncedAt = Date.now()
+  }
 
   // Build a map: prUrl → execution for fast lookup
   const opByPrUrl = new Map<string, ExecutionRow>()
@@ -59,6 +74,9 @@ export default async function PRsPage() {
     <>
       <Topbar title="Landing Zone" description="Open pull requests across no-limitz" />
       <div className="p-6 space-y-6">
+        <div className="flex justify-end">
+          <SyncButton syncUrl="/api/github/prs/sync" syncedAt={syncedAt} />
+        </div>
         {allPRs.length === 0 && (
           <p className="text-sm text-muted-foreground">No open pull requests.</p>
         )}

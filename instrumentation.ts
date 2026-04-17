@@ -46,5 +46,17 @@ export async function register() {
       \`analyzed_at\` integer DEFAULT (unixepoch() * 1000) NOT NULL,
       \`analyzed_by\` text NOT NULL
     )`)
+
+    await db.run(sql`CREATE TABLE IF NOT EXISTS \`github_cache\` (
+      \`key\` text PRIMARY KEY NOT NULL,
+      \`data\` text NOT NULL,
+      \`synced_at\` integer DEFAULT (unixepoch() * 1000) NOT NULL
+    )`)
+
+    await db.run(sql`CREATE TABLE IF NOT EXISTS \`repo_cache\` (
+      \`org\` text PRIMARY KEY NOT NULL,
+      \`data\` text NOT NULL,
+      \`synced_at\` integer DEFAULT (unixepoch() * 1000) NOT NULL
+    )`)
   }
 }
