@@ -23,6 +23,7 @@ export default async function IssuesPage({ params }: Props) {
     after(async () => { await syncIssues(repo) })
   } else {
     issues = await syncIssues(repo)
+    // eslint-disable-next-line react-hooks/purity
     syncedAt = Date.now()
   }
 
