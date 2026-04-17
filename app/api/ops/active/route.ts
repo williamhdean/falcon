@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { executions } from '@/lib/db/schema'
 import { desc, notInArray, eq } from 'drizzle-orm'
 import { commentOnIssue, closeIssue } from '@/lib/github'
+import { upsertCheckpointFromDagState } from '@/lib/checkpoints'
 
 const TERMINAL = ['COMPLETED', 'FAILED', 'CANCELLED']
 
@@ -64,7 +65,11 @@ async function refreshExecution(id: string, serverUrl: string, apiKey: string) {
   const notes: Note[] = notesData?.notes ?? []
   const status = deriveStage(notes, coarse)
 
-  const update: Partial<typeof executions.$inferInsert> = { updatedAt: Date.now(), status }
+  const update: Partial<typeof executions.$inferInsert> = {
+    updatedAt: Date.now(),
+    status,
+    dagState: JSON.stringify(agentData),
+  }
   const buildResult = agentData?.result as Record<string, unknown> | undefined
   const prResults = buildResult?.pr_results as Array<{ pr_url?: string }> | undefined
   if (prResults?.[0]?.pr_url) update.prUrl = prResults[0].pr_url
@@ -76,6 +81,7 @@ async function refreshExecution(id: string, serverUrl: string, apiKey: string) {
   if (branch) update.integrationBranch = branch
 
   await db.update(executions).set(update).where(eq(executions.id, id))
+  await upsertCheckpointFromDagState(id, agentData)
 }
 
 export async function GET() {
