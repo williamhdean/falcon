@@ -34,7 +34,7 @@ export async function syncRepoCache(): Promise<CachedRepo[]> {
     name: r.name,
     description: r.description ?? null,
     private: r.private,
-    open_issues_count: r.open_issues_count,
+    open_issues_count: r.open_issues_count ?? 0,
     pushed_at: r.pushed_at ?? null,
     language: r.language ?? null,
     prCount: prCount[r.name] ?? 0,
