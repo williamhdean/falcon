@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { executions } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 import { commentOnIssue, closeIssue } from '@/lib/github'
+import { upsertCheckpointFromDagState } from '@/lib/checkpoints'
 
 // ─── Stage derivation (mirrors detail page logic) ────────────────────────────
 
@@ -107,6 +108,9 @@ export async function GET(
     }
 
     await db.update(executions).set(updateData).where(eq(executions.id, id))
+    if (agentData) {
+      await upsertCheckpointFromDagState(id, agentData)
+    }
   }
 
   const [execution] = await db.select().from(executions).where(eq(executions.id, id))
