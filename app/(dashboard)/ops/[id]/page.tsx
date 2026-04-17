@@ -119,11 +119,7 @@ export default function OpDetailPage() {
   , [op?.status])
 
   // Notes from AgentField — dedicated notes endpoint is more complete than details
-  const { data: notesData } = useSWR(
-    id ? `/api/ops/${id}/notes` : null,
-    fetcher,
-    { refreshInterval: isTerminal ? 0 : 4000 }
-  )
+  const { data: notesData } = useSWR(id ? `/api/ops/${id}/notes` : null, fetcher, { refreshInterval: isTerminal ? 0 : 2000 })
 
   const status = op?.status ?? 'PENDING'
   const notes: Note[] = notesData?.notes ?? []
