@@ -74,3 +74,28 @@ export const repoAnalyses = sqliteTable('repo_analyses', {
 })
 
 export type RepoAnalysis = typeof repoAnalyses.$inferSelect
+
+export const checkpoints = sqliteTable('checkpoints', {
+  id: text('id').primaryKey(),
+  executionId: text('execution_id').notNull(),
+  step: text('step').notNull().default('UNKNOWN'),
+  status: text('status').notNull().default('ACTIVE'),
+
+  repoPath: text('repo_path'),
+  buildId: text('build_id'),
+  integrationBranch: text('integration_branch'),
+  initialCommitSha: text('initial_commit_sha'),
+  artifactsDir: text('artifacts_dir'),
+
+  currentLevel: integer('current_level'),
+  completedCount: integer('completed_count'),
+  totalCount: integer('total_count'),
+
+  metadata: text('metadata'),
+
+  createdAt: integer('created_at').notNull().default(sql`(unixepoch() * 1000)`),
+  updatedAt: integer('updated_at').notNull().default(sql`(unixepoch() * 1000)`),
+})
+
+export type Checkpoint = typeof checkpoints.$inferSelect
+export type NewCheckpoint = typeof checkpoints.$inferInsert
