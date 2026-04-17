@@ -736,6 +736,9 @@ function LogStream({ id, isTerminal }: { id: string; isTerminal: boolean }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const seenIds = useRef<Set<number>>(new Set())
 
+  // Polling fallback: fetch logs every 10s during active execution to catch SSE gaps
+  const { data: polledLogsData } = useSWR(id && !isTerminal ? `/api/ops/${id}/logs` : null, fetcher, { refreshInterval: isTerminal ? 0 : 10000 })
+
   // Load historical logs on mount — seeds the view even after execution ends
   useEffect(() => {
     if (!id) return
@@ -752,6 +755,30 @@ function LogStream({ id, isTerminal }: { id: string; isTerminal: boolean }) {
       })
       .catch(() => {})
   }, [id])
+
+  // Merge polled logs with SSE stream — deduplicate via seenIds
+  useEffect(() => {
+    if (!polledLogsData) return
+
+    const logs: LogEntry[] = Array.isArray(polledLogsData)
+      ? polledLogsData
+      : (polledLogsData.logs ?? polledLogsData.entries ?? [])
+
+    if (logs.length === 0) return
+
+    const newLogs: LogEntry[] = []
+    for (const entry of logs) {
+      const key = entry.event_id ?? entry.seq
+      if (key != null && !seenIds.current.has(key)) {
+        seenIds.current.add(key)
+        newLogs.push(entry)
+      }
+    }
+
+    if (newLogs.length > 0) {
+      setEntries(prev => [...prev, ...newLogs].slice(-500))
+    }
+  }, [polledLogsData])
 
   // Open SSE stream only while execution is live
   useEffect(() => {
