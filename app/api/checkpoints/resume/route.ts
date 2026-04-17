@@ -1,7 +1,7 @@
 import { auth, currentUser } from '@clerk/nextjs/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { executions } from '@/lib/db/schema'
+import { checkpoints, executions } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 
 export async function POST(request: NextRequest) {
@@ -136,6 +136,15 @@ export async function POST(request: NextRequest) {
     launchedBy: userId,
     launchedByName: user?.firstName ?? user?.emailAddresses?.[0]?.emailAddress ?? 'unknown',
   })
+
+  if (executionId) {
+    try {
+      await db
+        .update(checkpoints)
+        .set({ status: 'CONSUMED', updatedAt: Date.now() })
+        .where(eq(checkpoints.executionId, executionId))
+    } catch {}
+  }
 
   return NextResponse.json({ executionId: newId })
 }
