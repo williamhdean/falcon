@@ -122,7 +122,14 @@ export default function OpDetailPage() {
   const { data: notesData } = useSWR(
     id ? `/api/ops/${id}/notes` : null,
     fetcher,
-    { refreshInterval: isTerminal ? 0 : 4000 }
+    { refreshInterval: isTerminal ? 0 : 2000 }
+  )
+
+  // DAG data for agent activity + sub-executions
+  const { data: dagData } = useSWR(
+    id ? `/api/ops/${id}/dag` : null,
+    fetcher,
+    { refreshInterval: isTerminal ? 0 : 5000 }
   )
 
   const status = op?.status ?? 'PENDING'
@@ -263,7 +270,7 @@ export default function OpDetailPage() {
         {/* Agent activity + Config/DAG */}
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
           <div className="lg:col-span-3">
-            <AgentGraph notes={notes} />
+            <AgentGraph dagData={dagData} />
           </div>
           <div className="lg:col-span-2 space-y-4">
             {op && <MetaCard op={op} />}
@@ -275,7 +282,7 @@ export default function OpDetailPage() {
         <NotesTrace notes={notes} isRunning={status === 'RUNNING'} />
 
         {/* Sub-executions (child agent runs parsed from log stream) */}
-        <SubExecutions id={id} isTerminal={isTerminal} />
+        <SubExecutions id={id} isTerminal={isTerminal} dagData={dagData} />
 
         {/* Log stream */}
         <LogStream id={id} isTerminal={isTerminal} />
@@ -446,17 +453,43 @@ function flattenDag(node: DagNode, skipRoot = true): DagNode[] {
   return out
 }
 
-function SubExecutions({ id, isTerminal }: { id: string; isTerminal: boolean }) {
+function mapDagStatusToAgentStatus(dagStatus: string): 'pending' | 'running' | 'completed' | 'failed' {
+  if (dagStatus === 'succeeded' || dagStatus === 'completed') return 'completed'
+  if (dagStatus === 'failed' || dagStatus === 'agent_error') return 'failed'
+  if (dagStatus === 'running') return 'running'
+  return 'pending' // fallback for unknown status values
+}
+
+function deriveAgentsFromDag(dagData: { dag: DagNode | null } | undefined): AgentNode[] {
+  const root: DagNode | null = dagData?.dag ?? null
+  if (!root) return []
+
+  const allNodes = flattenDag(root)
+
+  // Filter out root build orchestrator - only show actual agent nodes
+  const agentNodes = allNodes.filter(node => node.reasoner_id !== 'build')
+
+  return agentNodes.map(node => ({
+    id: node.reasoner_id,
+    label: AGENT_LABELS[node.reasoner_id] ?? node.reasoner_id,
+    status: mapDagStatusToAgentStatus(node.status),
+    dispatchedAt: node.started_at,
+  }))
+}
+
+function SubExecutions({
+  id,
+  isTerminal,
+  dagData
+}: {
+  id: string;
+  isTerminal: boolean;
+  dagData: { dag: DagNode | null } | undefined
+}) {
   const [expanded, setExpanded] = useState(true)
   const [openChild, setOpenChild] = useState<string | null>(null)
   const [childLogs, setChildLogs] = useState<Record<string, LogEntry[]>>({})
   const [childLoading, setChildLoading] = useState<string | null>(null)
-
-  const { data: dagData } = useSWR(
-    id ? `/api/ops/${id}/dag` : null,
-    fetcher,
-    { refreshInterval: isTerminal ? 0 : 5000 }
-  )
 
   async function loadChildLogs(childId: string) {
     if (childLogs[childId] !== undefined) {
@@ -638,11 +671,11 @@ function NotesTrace({ notes, isRunning }: { notes: Note[]; isRunning: boolean })
 
 // ─── Agent Graph ──────────────────────────────────────────────────────────────
 
-function AgentGraph({ notes }: { notes: Note[] }) {
+function AgentGraph({ dagData }: { dagData: { dag: DagNode | null } | undefined }) {
   const [expanded, setExpanded] = useState(true)
 
-  // Derive which agents have been dispatched from note tags + messages
-  const agents = deriveAgents(notes)
+  // Derive which agents have been dispatched from DAG tree
+  const agents = deriveAgentsFromDag(dagData)
   if (agents.length === 0) return null
 
   return (
@@ -687,72 +720,6 @@ function AgentPill({ agent }: { agent: AgentNode }) {
       {agent.label}
     </div>
   )
-}
-
-// Derive agent statuses from notes (notes have tags that tell us which phase is running)
-function deriveAgents(notes: Note[]): AgentNode[] {
-  const seen = new Map<string, AgentNode>()
-
-  // Phase → agent mapping based on SWE-AF's tag conventions
-  const TAG_AGENT_MAP: Record<string, string[]> = {
-    git_init:       ['run_git_init'],
-    plan:           ['plan', 'run_product_manager', 'run_architect', 'run_tech_lead', 'run_sprint_planner'],
-    issue_writing:  ['run_issue_writer'],
-    coding_loop:    ['run_coder'],
-    review:         ['run_code_reviewer'],
-    qa:             ['run_qa'],
-    qa_synthesis:   ['run_qa_synthesizer'],
-    issue_advisor:  ['run_issue_advisor'],
-    retry_advisor:  ['run_retry_advisor'],
-    replanning:     ['run_replanner'],
-    merge:          ['run_merger'],
-    integration:    ['run_integration_tester'],
-    verify:         ['run_verifier', 'generate_fix_issues'],
-    finalize:       ['run_repo_finalize'],
-    pr:             ['run_github_pr'],
-  }
-
-  const COMPLETED_SUFFIXES = ['complete', 'done', 'success', 'finished']
-  const FAILED_SUFFIXES = ['failed', 'error', 'unrecoverable']
-
-  for (const note of notes) {
-    const tags = note.tags
-    const msg = note.message.toLowerCase()
-
-    for (const tag of tags) {
-      const agentIds = TAG_AGENT_MAP[tag]
-      if (!agentIds) continue
-
-      for (const agentId of agentIds) {
-        if (!seen.has(agentId)) {
-          // Determine status from message
-          const isFailed = FAILED_SUFFIXES.some(s => msg.includes(s))
-          const isCompleted = !isFailed && COMPLETED_SUFFIXES.some(s => msg.includes(s))
-
-          seen.set(agentId, {
-            id: agentId,
-            label: AGENT_LABELS[agentId] ?? agentId,
-            status: isFailed ? 'failed' : isCompleted ? 'completed' : 'running',
-            dispatchedAt: note.timestamp,
-          })
-        } else {
-          // Update existing entry status
-          const existing = seen.get(agentId)!
-          const isFailed = FAILED_SUFFIXES.some(s => msg.includes(s))
-          const isCompleted = !isFailed && COMPLETED_SUFFIXES.some(s => msg.includes(s))
-          if (isFailed) existing.status = 'failed'
-          else if (isCompleted && existing.status === 'running') existing.status = 'completed'
-        }
-      }
-    }
-  }
-
-  // Also always show "build" as running/completed
-  if (notes.length > 0 && !seen.has('build')) {
-    seen.set('build', { id: 'build', label: 'Build', status: 'running' })
-  }
-
-  return Array.from(seen.values())
 }
 
 // ─── Log Stream ───────────────────────────────────────────────────────────────
