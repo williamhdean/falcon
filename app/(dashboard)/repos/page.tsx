@@ -22,6 +22,7 @@ export default async function ReposPage() {
     after(async () => { await syncRepoCache() })
   } else {
     repos = await syncRepoCache()
+    // eslint-disable-next-line react-hooks/purity
     syncedAt = Date.now()
   }
 

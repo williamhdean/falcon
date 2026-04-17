@@ -28,7 +28,7 @@ export function RepoGrid({
 
   const filtered = useMemo(() => {
     const q = query.toLowerCase().trim()
-    let result = q
+    const result = q
       ? repos.filter(r =>
           r.name.toLowerCase().includes(q) ||
           r.description?.toLowerCase().includes(q) ||

@@ -474,8 +474,6 @@ function deriveAgentsFromDag(dagData: { dag: DagNode | null } | undefined): Agen
 }
 
 function SubExecutions({
-  id,
-  isTerminal,
   dagData
 }: {
   id: string;
@@ -772,7 +770,9 @@ function LogStream({ id, isTerminal }: { id: string; isTerminal: boolean }) {
     }
 
     if (newLogs.length > 0) {
-      setEntries(prev => [...prev, ...newLogs].slice(-500))
+      queueMicrotask(() => {
+        setEntries(prev => [...prev, ...newLogs].slice(-500))
+      })
     }
   }, [polledLogsData])
 

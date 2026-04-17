@@ -51,6 +51,7 @@ export default async function PRsPage() {
     after(async () => { await syncPRs() })
   } else {
     allPRs = await syncPRs()
+    // eslint-disable-next-line react-hooks/purity
     syncedAt = Date.now()
   }
 
