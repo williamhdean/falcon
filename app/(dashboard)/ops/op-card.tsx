@@ -15,6 +15,7 @@ const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
   COMPLETED: { label: 'Completed', className: 'status-completed' },
   FAILED:    { label: 'Failed',    className: 'status-failed' },
   CANCELLED: { label: 'Cancelled', className: 'status-pending' },
+  PAUSED:    { label: 'Paused',    className: 'status-paused' },
 }
 
 const PIPELINE = ['PENDING', 'PLANNING', 'EXECUTING', 'VERIFYING', 'COMPLETED'] as const
